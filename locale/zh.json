@@ -1,0 +1,15 @@
+{
+  "plugin": {
+    "name": "脑孢 / Neuro-Spore",
+    "description": "面向 DSH 与通用 MCP Agent 的单文件 .neuro.spore 活体记忆引擎：GNG 菌丝脑叶、赫布共现突触、2 跳激活扩散、冲突自愈波、ATP 衰减与 REM 做梦、O(1) COW 分叉与暗室脑外科台。"
+  },
+  "commands": {
+    "spore": "Neuro-Spore 活体记忆控制面：status / recall / absorb / heal / lobotomy / sleep / fork / discard / scope / snapshot"
+  },
+  "tools": {
+    "spore_recall": "执行 GNG 定位 + 2 跳阻尼激活扩散召回，返回带置信度与 [已存疑·待核实源码] 警示的紧凑记忆块。",
+    "spore_absorb": "吸收新决策、架构约束或排错结论，自动更新 GNG 菌丝拓扑、赫布共现边并触发冲突检测。",
+    "spore_heal": "手动或主动修复指定过时记忆节点，并沿 derived_from 依赖边广播 2 跳警示波。",
+    "spore_fork": "O(1) COW 分叉平行记忆分支（可配合会话分叉或 Git 分支）。"
+  }
+}

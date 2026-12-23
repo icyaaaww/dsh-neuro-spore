@@ -1,0 +1,15 @@
+{
+  "plugin": {
+    "name": "Neuro-Spore",
+    "description": "Single-file .neuro.spore living memory engine for DSH and MCP agents: GNG mycelium lobes, Hebbian co-activation, 2-hop spreading activation, Self-Heal wave, ATP decay + REM sleep, O(1) COW forks, and Darkroom Scope."
+  },
+  "commands": {
+    "spore": "Neuro-Spore control plane: status / recall / absorb / heal / lobotomy / sleep / fork / discard / scope / snapshot"
+  },
+  "tools": {
+    "spore_recall": "Run GNG lobe lookup + 2-hop damped spreading activation recall with confidence and stressed warnings.",
+    "spore_absorb": "Absorb new decisions, constraints, or debugging lessons; updates GNG topology, Hebbian links, and runs conflict detection.",
+    "spore_heal": "Manually heal an outdated memory node and broadcast a 2-hop stressed warning wave along derived_from edges.",
+    "spore_fork": "Create an O(1) Copy-on-Write parallel memory branch."
+  }
+}

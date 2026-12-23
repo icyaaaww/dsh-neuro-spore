@@ -1,0 +1,71 @@
+{
+  "name": "dsh-neuro-spore",
+  "version": "0.1.0",
+  "description": "Living memory plugin for DeepSeek Harness (DSH) and MCP agents: single-file .neuro.spore SQLite engine with GNG mycelium lobes, Hebbian co-activation, 2-hop spreading activation, Self-Heal wave, ATP decay + REM sleep, O(1) COW forks, and Darkroom Scope.",
+  "type": "module",
+  "main": "./index.js",
+  "types": "./types/index.d.ts",
+  "bin": {
+    "neuro-spore": "./bin/neuro-spore.js"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./core": "./src/core/engine.js",
+    "./mcp": "./src/mcp/server.js",
+    "./scope": "./src/scope/server.js",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "bin/",
+    "src/",
+    "locale/",
+    "types/",
+    "bench/",
+    "assets/",
+    "README.md",
+    "LICENSE"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/icyaaaww/dsh-neuro-spore.git"
+  },
+  "homepage": "https://github.com/icyaaaww/dsh-neuro-spore#readme",
+  "bugs": {
+    "url": "https://github.com/icyaaaww/dsh-neuro-spore/issues"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "cordis",
+    "mcp",
+    "memory",
+    "knowledge-graph",
+    "gng",
+    "sqlite",
+    "fts5",
+    "ai-agent"
+  ],
+  "engines": {
+    "node": ">=24.0.0",
+    "dsh": ">=0.2.1-rc.2 <0.4.0-0"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "test:core": "node --test tests/core.test.mjs",
+    "test:host": "node --test tests/dsh-host.test.mjs",
+    "bench": "node bench/refactor-torture.mjs",
+    "demo": "node bin/neuro-spore.js demo",
+    "scope": "node bin/neuro-spore.js scope",
+    "mcp": "node bin/neuro-spore.js mcp"
+  },
+  "license": "MIT"
+}

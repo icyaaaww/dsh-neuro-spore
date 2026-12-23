@@ -1,0 +1,9 @@
+node_modules/
+*.neuro.spore
+*.neuro.spore-wal
+*.neuro.spore-shm
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+.DS_Store
+Thumbs.db

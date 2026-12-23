@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Neuro-Spore · 暗室脑外科视口</title>
+<style>
+  :root {
+    --bg: #05080f;
+    --panel: rgba(11, 18, 30, 0.88);
+    --border: rgba(56, 189, 248, 0.22);
+    --text: #e2e8f0;
+    --muted: #7b8fa8;
+    --cyan: #22d3ee;
+    --teal: #14b8a6;
+    --violet: #a78bfa;
+    --amber: #f59e0b;
+    --crimson: #f43f5e;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: var(--bg); color: var(--text); font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; overflow: hidden; }
+  .layout { display: grid; grid-template-rows: 52px 1fr; grid-template-columns: 1fr 340px; height: 100%; }
+  header {
+    grid-column: 1 / -1;
+    display: flex; align-items: center; gap: 10px; padding: 0 14px;
+    background: linear-gradient(180deg, rgba(10,16,28,0.98), rgba(7,12,22,0.92));
+    border-bottom: 1px solid var(--border);
+  }
+  .brand { font-weight: 700; letter-spacing: 0.4px; color: var(--cyan); font-size: 14px; white-space: nowrap; }
+  .brand span { color: var(--muted); font-weight: 400; margin-left: 6px; font-size: 12px; }
+  select, input, button {
+    background: rgba(15, 23, 42, 0.9); color: var(--text);
+    border: 1px solid rgba(148, 163, 184, 0.24); border-radius: 6px;
+    padding: 6px 10px; font-size: 12px; outline: none;
+  }
+  input:focus, select:focus { border-color: var(--cyan); }
+  button { cursor: pointer; transition: border-color 0.15s, background 0.15s; white-space: nowrap; }
+  button:hover { border-color: var(--cyan); background: rgba(34, 211, 238, 0.12); }
+  button.danger { border-color: rgba(244, 63, 94, 0.5); color: #fda4af; }
+  button.danger:hover { background: rgba(244, 63, 94, 0.2); border-color: var(--crimson); }
+  .grow { flex: 1; min-width: 120px; }
+  .hud {
+    display: flex; gap: 12px; font-size: 11px; color: var(--muted);
+    font-variant-numeric: tabular-nums; margin-left: auto; white-space: nowrap;
+  }
+  .hud b { color: var(--text); font-weight: 600; }
+  .canvas-wrap { position: relative; background: radial-gradient(circle at 50% 45%, #0c1729 0%, #05080f 75%); overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+  canvas:active { cursor: grabbing; }
+  .legend {
+    position: absolute; left: 12px; bottom: 12px; display: flex; gap: 12px;
+    padding: 6px 10px; border-radius: 8px; background: rgba(5,8,15,0.78);
+    border: 1px solid rgba(148,163,184,0.16); font-size: 11px; color: var(--muted);
+  }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
+  .sidebar {
+    background: var(--panel); border-left: 1px solid var(--border);
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .panel-sec { padding: 12px; border-bottom: 1px solid rgba(148,163,184,0.14); }
+  .panel-sec h3 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); margin-bottom: 8px; }
+  .inspector-body { font-size: 12px; line-height: 1.5; }
+  .badge {
+    display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 10px;
+    text-transform: uppercase; margin-right: 4px; border: 1px solid currentColor;
+  }
+  .badge.healthy { color: var(--cyan); }
+  .badge.axiom { color: var(--violet); }
+  .badge.stressed { color: var(--amber); }
+  .badge.quarantined { color: var(--crimson); }
+  .meta-row { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin: 4px 0; }
+  .meta-row code { color: var(--text); font-family: ui-monospace, monospace; }
+  .actions { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+  .trace-list { flex: 1; overflow-y: auto; padding: 10px 12px; }
+  .trace-item {
+    padding: 8px; border-radius: 6px; margin-bottom: 8px;
+    background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(34,211,238,0.16);
+    font-size: 11px; line-height: 1.4;
+  }
+  .trace-item .q { color: var(--cyan); font-weight: 600; margin-bottom: 3px; }
+  .trace-item .stats { color: var(--muted); font-family: ui-monospace, monospace; font-size: 10px; }
+  .toast {
+    position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
+    padding: 6px 14px; border-radius: 999px; font-size: 12px;
+    background: rgba(15,23,42,0.95); border: 1px solid var(--cyan); color: var(--text);
+    opacity: 0; pointer-events: none; transition: opacity 0.2s;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="layout">
+  <header>
+    <div class="brand">NEURO-SPORE <span>暗室脑外科视口</span></div>
+    <select id="branchSelect" title="切换 COW 分支"></select>
+    <button id="forkBtn" title="O(1) COW 分叉分支">Fork</button>
+    <button id="discardBtn" class="danger" title="丢弃当前实验分支">Discard</button>
+    <input id="recallInput" class="grow" placeholder="输入查询触发 2 跳激活扩散放电追踪..." />
+    <button id="recallBtn">Recall</button>
+    <button id="sleepBtn">REM Sleep</button>
+    <div class="hud">
+      <span>Nodes <b id="hudNodes">0</b></span>
+      <span>Lobes <b id="hudLobes">0</b></span>
+      <span>Synapses <b id="hudEdges">0</b></span>
+      <span>ATP <b id="hudAtp">0.00</b></span>
+      <span>Stressed <b id="hudStressed" style="color:var(--amber)">0</b></span>
+    </div>
+  </header>
+
+  <div class="canvas-wrap">
+    <canvas id="brain"></canvas>
+    <div id="toast" class="toast"></div>
+    <div class="legend">
+      <span><i class="dot" style="background:var(--violet)"></i>Axiom 公理</span>
+      <span><i class="dot" style="background:var(--cyan)"></i>Healthy 活跃</span>
+      <span><i class="dot" style="background:var(--amber)"></i>Stressed 待核实</span>
+      <span><i class="dot" style="background:var(--crimson)"></i>Quarantined 隔离</span>
+      <span style="color:#475569">| 点选节点后按 Delete 一键 Lobotomy 切除</span>
+    </div>
+  </div>
+
+  <aside class="sidebar">
+    <div class="panel-sec">
+      <h3>Neurosurgery Inspector 外科检查台</h3>
+      <div id="inspector" class="inspector-body" style="color:var(--muted)">
+        点击画布中的任意记忆节点查看详情、锚点与下游依赖，或按 <code>Delete</code> 键立即切除。
+      </div>
+    </div>
+    <div class="panel-sec" style="padding-bottom:6px;border-bottom:none">
+      <h3>Live Firing Traces 实时放电追踪</h3>
+    </div>
+    <div id="traces" class="trace-list"></div>
+  </aside>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('brain');
+  const ctx = canvas.getContext('2d');
+  const branchSelect = document.getElementById('branchSelect');
+  const inspectorEl = document.getElementById('inspector');
+  const tracesEl = document.getElementById('traces');
+  const toastEl = document.getElementById('toast');
+
+  let currentBranch = 'main';
+  let graph = { nodes: [], edges: [], gngUnits: [], gngEdges: [], recentTraces: [], status: {} };
+  let nodePos = new Map(); // id -> { x, y, vx, vy }
+  let selectedId = null;
+  let draggingId = null;
+  let activeHighlights = new Map(); // nodeId -> expireMs
+  let pulses = []; // { from, to, startMs, durMs, color }
+  let W = 800, H = 600;
+
+  const toast = (msg) => {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => toastEl.classList.remove('show'), 2200);
+  };
+
+  function resize() {
+    const r = canvas.parentElement.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = Math.max(300, r.width);
+    H = Math.max(300, r.height);
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  function colorForNode(n) {
+    if (n.status === 'quarantined') return '#f43f5e';
+    if (n.status === 'stressed') return '#f59e0b';
+    if (n.kind === 'axiom') return '#a78bfa';
+    if (n.kind === 'semantic') return '#22d3ee';
+    return '#2dd4bf';
+  }
+
+  function ensurePositions() {
+    const cx = W * 0.5, cy = H * 0.5;
+    const lobes = graph.gngUnits || [];
+    const lobeCenter = new Map();
+    lobes.forEach((l, i) => {
+      const ang = (i / Math.max(1, lobes.length)) * Math.PI * 2;
+      const rad = lobes.length > 1 ? Math.min(W, H) * 0.24 : 0;
+      lobeCenter.set(l.id, { x: cx + Math.cos(ang) * rad, y: cy + Math.sin(ang) * rad });
+    });
+
+    graph.nodes.forEach((n, idx) => {
+      if (nodePos.has(n.id)) return;
+      const lc = n.lobeId && lobeCenter.has(n.lobeId) ? lobeCenter.get(n.lobeId) : { x: cx, y: cy };
+      const ang = (idx * 2.39996) % (Math.PI * 2);
+      const r = 38 + (idx % 5) * 18;
+      nodePos.set(n.id, { x: lc.x + Math.cos(ang) * r, y: lc.y + Math.sin(ang) * r, vx: 0, vy: 0 });
+    });
+  }
+
+  function stepLayout() {
+    const nodes = graph.nodes;
+    const edges = graph.edges;
+    const n = nodes.length;
+    if (n === 0) return;
+
+    const cx = W * 0.5, cy = H * 0.5;
+    // Repulsion
+    for (let i = 0; i < n; i++) {
+      const a = nodePos.get(nodes[i].id);
+      if (!a || nodes[i].id === draggingId) continue;
+      a.vx += (cx - a.x) * 0.0022;
+      a.vy += (cy - a.y) * 0.0022;
+      for (let j = i + 1; j < n; j++) {
+        const b = nodePos.get(nodes[j].id);
+        if (!b) continue;
+        let dx = a.x - b.x;
+        let dy = a.y - b.y;
+        const d2 = dx * dx + dy * dy + 16;
+        if (d2 < 96000) {
+          const f = 3200 / d2;
+          const dist = Math.sqrt(d2);
+          dx /= dist; dy /= dist;
+          a.vx += dx * f; a.vy += dy * f;
+          if (nodes[j].id !== draggingId) {
+            b.vx -= dx * f; b.vy -= dy * f;
+          }
+        }
+      }
+    }
+    // Spring attraction along synapses
+    for (const e of edges) {
+      const a = nodePos.get(e.sourceId);
+      const b = nodePos.get(e.targetId);
+      if (!a || !b) continue;
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const dist = Math.sqrt(dx * dx + dy * dy) || 1;
+      const rest = e.relation === 'derived_from' ? 165 : 195;
+      const f = (dist - rest) * 0.008 * Math.max(0.3, e.weight);
+      const fx = (dx / dist) * f;
+      const fy = (dy / dist) * f;
+      if (e.sourceId !== draggingId) { a.vx += fx; a.vy += fy; }
+      if (e.targetId !== draggingId) { b.vx -= fx; b.vy -= fy; }
+    }
+    // Integrate
+    for (const node of nodes) {
+      const p = nodePos.get(node.id);
+      if (!p || node.id === draggingId) continue;
+      p.vx *= 0.84;
+      p.vy *= 0.84;
+      p.x = Math.max(36, Math.min(W - 36, p.x + p.vx));
+      p.y = Math.max(36, Math.min(H - 36, p.y + p.vy));
+    }
+  }
+
+  function triggerTraceAnimation(trace) {
+    if (!trace) return;
+    const now = performance.now();
+    (trace.seeds || []).forEach((s) => activeHighlights.set(s.id, now + 3800));
+    (trace.recalledIds || []).forEach((id) => activeHighlights.set(id, now + 4200));
+    (trace.hops || []).forEach((h, i) => {
+      pulses.push({
+        from: h.from,
+        to: h.to,
+        startMs: now + (h.hop === 1 ? 80 : 480) + (i % 4) * 45,
+        durMs: 560,
+        color: h.relation === 'co_activated' ? '#2dd4bf' : '#22d3ee',
+      });
+    });
+  }
+
+  function render() {
+    stepLayout();
+    const now = performance.now();
+    ctx.clearRect(0, 0, W, H);
+
+    // 1. GNG mycelium lobe halos
+    const byLobe = new Map();
+    for (const n of graph.nodes) {
+      if (!n.lobeId || n.status === 'quarantined') continue;
+      if (!byLobe.has(n.lobeId)) byLobe.set(n.lobeId, []);
+      const p = nodePos.get(n.id);
+      if (p) byLobe.get(n.lobeId).push(p);
+    }
+    for (const unit of graph.gngUnits || []) {
+      const pts = byLobe.get(unit.id);
+      if (!pts || pts.length === 0) continue;
+      const mx = pts.reduce((s, p) => s + p.x, 0) / pts.length;
+      const my = pts.reduce((s, p) => s + p.y, 0) / pts.length;
+      const rad = Math.max(62, pts.reduce((m, p) => Math.max(m, Math.hypot(p.x - mx, p.y - my)), 0) + 38);
+      const grad = ctx.createRadialGradient(mx, my, 8, mx, my, rad);
+      grad.addColorStop(0, 'rgba(34, 211, 238, 0.08)');
+      grad.addColorStop(1, 'rgba(34, 211, 238, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(mx, my, rad, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(123, 143, 168, 0.58)';
+      ctx.font = '10px ui-monospace, monospace';
+      ctx.fillText(unit.label, mx - rad * 0.45, my - rad * 0.62);
+    }
+
+    // 2. Synapse edges
+    for (const e of graph.edges) {
+      const a = nodePos.get(e.sourceId);
+      const b = nodePos.get(e.targetId);
+      if (!a || !b) continue;
+      ctx.save();
+      ctx.beginPath();
+      if (e.relation === 'contradicts' || e.relation === 'supersedes') {
+        ctx.setLineDash([5, 5]);
+        ctx.strokeStyle = 'rgba(244, 63, 94, 0.65)';
+      } else if (e.relation === 'co_activated') {
+        ctx.strokeStyle = `rgba(45, 212, 191, ${0.18 + e.weight * 0.45})`;
+      } else if (e.relation === 'derived_from') {
+        ctx.strokeStyle = `rgba(56, 189, 248, ${0.28 + e.weight * 0.4})`;
+      } else {
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+      }
+      ctx.lineWidth = e.relation === 'derived_from' ? 1.8 : 1.2;
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 3. Animated electric pulse particles
+    pulses = pulses.filter((p) => now <= p.startMs + p.durMs);
+    for (const p of pulses) {
+      if (now < p.startMs) continue;
+      const a = nodePos.get(p.from);
+      const b = nodePos.get(p.to);
+      if (!a || !b) continue;
+      const t = (now - p.startMs) / p.durMs;
+      const x = a.x + (b.x - a.x) * t;
+      const y = a.y + (b.y - a.y) * t;
+      ctx.save();
+      ctx.shadowBlur = 14;
+      ctx.shadowColor = p.color;
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(x, y, 4.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 4. Nodes sized by ATP energy
+    for (const node of graph.nodes) {
+      const p = nodePos.get(node.id);
+      if (!p) continue;
+      const col = colorForNode(node);
+      const r = 8 + Math.max(0.1, node.energy) * 10;
+      const isHi = (activeHighlights.get(node.id) || 0) > now;
+      const isSel = node.id === selectedId;
+
+      ctx.save();
+      if (isHi || isSel) {
+        ctx.shadowBlur = isSel ? 24 : 18;
+        ctx.shadowColor = isSel ? '#ffffff' : col;
+      }
+      ctx.fillStyle = node.status === 'quarantined' ? 'rgba(244,63,94,0.22)' : 'rgba(11,18,30,0.94)';
+      ctx.strokeStyle = isSel ? '#ffffff' : col;
+      ctx.lineWidth = isSel ? 2.8 : (isHi ? 2.4 : 1.7);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Inner ATP glow core
+      ctx.fillStyle = col;
+      ctx.globalAlpha = 0.25 + node.energy * 0.65;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, r * 0.48, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 5. Crisp labels drawn on top with subtle dark halo so circles never obscure text
+    ctx.font = '11px ui-sans-serif, system-ui, sans-serif';
+    for (const node of graph.nodes) {
+      const p = nodePos.get(node.id);
+      if (!p) continue;
+      const r = 8 + Math.max(0.1, node.energy) * 10;
+      const label = node.content.length > 22 ? node.content.slice(0, 22) + '…' : node.content;
+      ctx.save();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(5, 8, 15, 0.9)';
+      ctx.strokeText(label, p.x + r + 7, p.y + 4);
+      ctx.fillStyle = node.status === 'quarantined' ? 'rgba(253,164,175,0.85)' : 'rgba(226,232,240,0.92)';
+      ctx.fillText(label, p.x + r + 7, p.y + 4);
+      ctx.restore();
+    }
+
+    requestAnimationFrame(render);
+  }
+
+  function renderInspector() {
+    const node = graph.nodes.find((n) => n.id === selectedId);
+    if (!node) {
+      inspectorEl.innerHTML = '点击画布中的任意记忆节点查看详情、锚点与下游依赖，或按 <code>Delete</code> 键立即切除。';
+      return;
+    }
+    const badgeCls = node.status === 'healthy' ? (node.kind === 'axiom' ? 'axiom' : 'healthy') : node.status;
+    inspectorEl.innerHTML = `
+      <div style="margin-bottom:6px">
+        <span class="badge ${badgeCls}">${node.status}</span>
+        <span class="badge" style="color:var(--muted)">${node.kind}</span>
+      </div>
+      <div style="color:var(--text);margin-bottom:8px;word-break:break-word">${escapeHtml(node.content)}</div>
+      <div class="meta-row"><span>ID</span><code>${escapeHtml(node.id)}</code></div>
+      <div class="meta-row"><span>ATP Energy</span><code>${node.energy.toFixed(3)}</code></div>
+      <div class="meta-row"><span>Confidence</span><code>${(node.confidence * 100).toFixed(0)}%</code></div>
+      <div class="meta-row"><span>GNG Lobe</span><code>${escapeHtml(node.lobeId || 'none')}</code></div>
+      <div class="meta-row"><span>Anchors</span><code>${escapeHtml((node.anchors || []).join(', ') || 'none')}</code></div>
+      ${node.stressReason ? `<div style="margin-top:6px;color:var(--amber);font-size:11px">⚠ ${escapeHtml(node.stressReason)}</div>` : ''}
+      <div class="actions">
+        <button id="healNodeBtn">Heal 修正</button>
+        <button id="lobotomyBtn" class="danger">Lobotomy 切除</button>
+      </div>
+    `;
+    document.getElementById('lobotomyBtn').onclick = () => performLobotomy(node.id);
+    document.getElementById('healNodeBtn').onclick = async () => {
+      const corr = prompt('输入修正后的新认知：', node.content);
+      if (!corr) return;
+      await fetch('/api/heal', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ branch: currentBranch, nodeId: node.id, correction: corr }),
+      });
+      toast(`已修复节点 ${node.id} 并广播自愈波`);
+      await loadGraph();
+    };
+  }
+
+  function renderTraces() {
+    const list = graph.recentTraces || [];
+    if (!list.length) {
+      tracesEl.innerHTML = '<div style="color:var(--muted);font-size:11px">暂无放电追踪记录。在上方输入问题点击 Recall 即可观察脉冲传播。</div>';
+      return;
+    }
+    tracesEl.innerHTML = list.map((t) => `
+      <div class="trace-item">
+        <div class="q">${escapeHtml(t.query || '(empty)')}</div>
+        <div class="stats">${t.latencyMs}ms · seeds:${(t.seeds||[]).length} · hops:${(t.hops||[]).length} · recalled:${(t.recalledIds||[]).length}</div>
+      </div>
+    `).join('');
+  }
+
+  function escapeHtml(s) {
+    return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  async function loadGraph() {
+    const res = await fetch(`/api/graph?branch=${encodeURIComponent(currentBranch)}`);
+    graph = await res.json();
+    ensurePositions();
+    const st = graph.status || {};
+    document.getElementById('hudNodes').textContent = st.active ?? graph.nodes.length;
+    document.getElementById('hudLobes').textContent = st.lobeCount ?? 0;
+    document.getElementById('hudEdges').textContent = st.edgeCount ?? 0;
+    document.getElementById('hudAtp').textContent = Number(st.avgEnergy || 0).toFixed(2);
+    document.getElementById('hudStressed').textContent = st.stressed ?? 0;
+
+    const branches = st.branches || [];
+    branchSelect.innerHTML = branches.map((b) => (
+      `<option value="${escapeHtml(b.branch_id)}" ${b.branch_id === currentBranch ? 'selected' : ''}>${escapeHtml(b.branch_id)}${b.parent_branch_id ? ` ← ${escapeHtml(b.parent_branch_id)}` : ''}</option>`
+    )).join('');
+
+    renderInspector();
+    renderTraces();
+  }
+
+  async function performLobotomy(id) {
+    const res = await fetch(`/api/nodes/${encodeURIComponent(id)}?branch=${encodeURIComponent(currentBranch)}`, { method: 'DELETE' });
+    const data = await res.json();
+    if (!res.ok) return toast(data.error || '切除失败');
+    selectedId = null;
+    nodePos.delete(id);
+    toast(`已切除 ${id} · 下游标黄 ${data.stressedIds.length} 个节点`);
+    await loadGraph();
+  }
+
+  // Canvas hit-testing & dragging
+  function pickNode(x, y) {
+    for (let i = graph.nodes.length - 1; i >= 0; i--) {
+      const n = graph.nodes[i];
+      const p = nodePos.get(n.id);
+      if (!p) continue;
+      if (Math.hypot(x - p.x, y - p.y) <= 20) return n;
+    }
+    return null;
+  }
+  canvas.addEventListener('pointerdown', (e) => {
+    const r = canvas.getBoundingClientRect();
+    const hit = pickNode(e.clientX - r.left, e.clientY - r.top);
+    selectedId = hit ? hit.id : null;
+    draggingId = hit ? hit.id : null;
+    renderInspector();
+  });
+  window.addEventListener('pointermove', (e) => {
+    if (!draggingId) return;
+    const r = canvas.getBoundingClientRect();
+    const p = nodePos.get(draggingId);
+    if (p) {
+      p.x = e.clientX - r.left;
+      p.y = e.clientY - r.top;
+      p.vx = 0; p.vy = 0;
+    }
+  });
+  window.addEventListener('pointerup', () => { draggingId = null; });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Delete' && selectedId && document.activeElement.tagName !== 'INPUT') {
+      void performLobotomy(selectedId);
+    }
+  });
+
+  // Toolbar controls
+  branchSelect.onchange = () => {
+    currentBranch = branchSelect.value;
+    selectedId = null;
+    nodePos.clear();
+    void loadGraph();
+  };
+  document.getElementById('recallBtn').onclick = async () => {
+    const q = document.getElementById('recallInput').value.trim();
+    if (!q) return;
+    const res = await fetch('/api/recall', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ branch: currentBranch, query: q }),
+    });
+    const data = await res.json();
+    triggerTraceAnimation(data.trace);
+    toast(`Recall ${data.latencyMs}ms · ${data.tokensUsed} tokens`);
+    await loadGraph();
+  };
+  document.getElementById('sleepBtn').onclick = async () => {
+    const res = await fetch('/api/sleep', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ branch: currentBranch }),
+    });
+    const data = await res.json();
+    toast(`REM Sleep: 蒸馏 ${(data.semanticNodes||[]).length} 条原则`);
+    await loadGraph();
+  };
+  document.getElementById('forkBtn').onclick = async () => {
+    const name = prompt('输入新 COW 实验分支名：', `exp-${Date.now().toString(36).slice(-4)}`);
+    if (!name) return;
+    const res = await fetch('/api/fork', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ fromBranch: currentBranch, toBranch: name.trim() }),
+    });
+    if (res.ok) {
+      currentBranch = name.trim();
+      toast(`已分叉并切换到 ${currentBranch}`);
+      await loadGraph();
+    }
+  };
+  document.getElementById('discardBtn').onclick = async () => {
+    if (currentBranch === 'main') return toast('不能丢弃主分支 main');
+    const old = currentBranch;
+    const res = await fetch('/api/discard', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ branch: old }),
+    });
+    if (res.ok) {
+      currentBranch = 'main';
+      selectedId = null;
+      toast(`已丢弃实验分支 ${old}`);
+      await loadGraph();
+    }
+  };
+
+  // Live SSE updates from DSH / MCP / Scope actions
+  const params = new URLSearchParams(window.location.search);
+  if (!params.has('nosse')) {
+    const es = new EventSource('/api/events');
+    es.addEventListener('firing', (e) => {
+      try {
+        const msg = JSON.parse(e.data);
+        if (msg.payload?.branchId === currentBranch) triggerTraceAnimation(msg.payload);
+        void loadGraph();
+      } catch {}
+    });
+    for (const type of ['absorb', 'heal', 'lobotomy', 'sleep', 'fork', 'discard']) {
+      es.addEventListener(type, () => void loadGraph());
+    }
+  }
+
+  const autoSelectMode = params.get('select');
+  let initialAutoSelectDone = false;
+
+  void loadGraph().then(() => {
+    if (!initialAutoSelectDone && autoSelectMode === 'stressed') {
+      initialAutoSelectDone = true;
+      const target = graph.nodes.find((n) => n.status === 'stressed') || graph.nodes[0];
+      if (target) {
+        selectedId = target.id;
+        renderInspector();
+      }
+      if (graph.recentTraces && graph.recentTraces[0]) {
+        triggerTraceAnimation(graph.recentTraces[0]);
+      }
+    }
+  });
+  requestAnimationFrame(render);
+})();
+</script>
+</body>
+</html>

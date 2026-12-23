@@ -1,0 +1,12 @@
+- insert:
+    - id: dsh-neuro-spore
+      name: dsh-neuro-spore
+      inject: [tools, systemPrompt, commands]
+      config:
+        defaultBranch: main
+        tokenBudget: 750
+        l0BudgetTokens: 360
+        sleepIdleMs: 900000
+        sleepMinEpisodic: 4
+        scopeHost: 127.0.0.1
+        scopePort: 3721
